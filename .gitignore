@@ -2,9 +2,13 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
 
 # Environment
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -12,6 +16,15 @@ ENV/
 env.bak/
 venv.bak/
 
+# Runtime state
+config.json
+*.log
+*.pid
+
 # IDE
 .idea/
 .vscode/
+
+# OS
+.DS_Store
+Thumbs.db

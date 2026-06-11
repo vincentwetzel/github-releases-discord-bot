@@ -6,5 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-*   Initial project setup.
-*   Created README.md, CONTRIBUTING.md, LICENSE, and CHANGELOG.md.
+* Initial project setup.
+* Discord slash commands for adding, removing, listing, and showing help for monitored repositories.
+* Periodic GitHub release polling with Discord embed notifications.
+* Local JSON configuration example and environment variable template.
+* Start and stop helper scripts for Windows and Unix-like shells.
+* Project documentation, contribution guide, license, and agent guide.

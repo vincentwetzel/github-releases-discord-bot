@@ -1,18 +1,51 @@
 # bot.py
 
 import os
+import sys
+import socket
+import asyncio
+import random
 import json
 import discord
 from discord.ext import commands, tasks
+from discord import app_commands
 from dotenv import load_dotenv
 from github_client import get_latest_release
 
+def enforce_single_instance():
+    global _lock_socket
+    _lock_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        _lock_socket.bind(('127.0.0.1', 38294))
+    except OSError:
+        print("Error: Another instance of the bot is already running. Exiting.")
+        sys.exit(1)
+
+enforce_single_instance()
+
 load_dotenv()
-DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
+DISCORD_BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN")
+OWNER_DISCORD_ID = os.getenv("OWNER_DISCORD_ID")
+UPDATE_INTERVAL_MINUTES = int(os.getenv("UPDATE_INTERVAL_MINUTES", 15))
+
+if not OWNER_DISCORD_ID:
+    print("Error: OWNER_DISCORD_ID is not set in the environment.")
+    sys.exit(1)
 
 intents = discord.Intents.default()
 intents.message_content = True
-bot = commands.Bot(command_prefix="!", intents=intents)
+
+class GitHubUpdatesBot(commands.Bot):
+    async def close(self):
+        try:
+            owner = await self.fetch_user(self.owner_id)
+            await owner.send("GitHub Updates Bot is shutting down.")
+        except Exception as e:
+            print(f"Failed to send shutdown DM: {e}")
+        await super().close()
+
+bot = GitHubUpdatesBot(command_prefix="gh!", intents=intents)
+bot.owner_id = int(OWNER_DISCORD_ID)
 
 config = {"repositories": []}
 last_checked_releases = {}
@@ -31,21 +64,38 @@ def save_config():
 async def on_ready():
     print(f"Logged in as {bot.user}")
     load_config()
-    check_for_updates.start()
+    try:
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} slash command(s)")
+    except Exception as e:
+        print(f"Failed to sync commands: {e}")
 
-@bot.command()
-async def add(ctx, repo_full_name: str, channel: discord.TextChannel):
+    if not check_for_updates.is_running():
+        check_for_updates.start()
+
+    if not getattr(bot, 'startup_dm_sent', False):
+        try:
+            owner = await bot.fetch_user(bot.owner_id)
+            await owner.send("GitHub Updates Bot has started and is now online.")
+            bot.startup_dm_sent = True
+        except Exception as e:
+            print(f"Failed to send startup DM: {e}")
+
+@bot.tree.command(name="gh_add", description="Monitor a new GitHub repository and link it to a specific Discord channel.")
+@app_commands.describe(repo_full_name="The repository in owner/repo_name format", channel="The Discord channel to send updates to")
+async def add(interaction: discord.Interaction, repo_full_name: str, channel: discord.TextChannel):
     try:
         owner, repo_name = repo_full_name.split("/")
         repo_info = {"owner": owner, "name": repo_name, "channel_id": channel.id}
         config["repositories"].append(repo_info)
         save_config()
-        await ctx.send(f"Added {repo_full_name} to be monitored in {channel.mention}")
+        await interaction.response.send_message(f"Added {repo_full_name} to be monitored in {channel.mention}")
     except ValueError:
-        await ctx.send("Invalid repository format. Please use `owner/repo_name`.")
+        await interaction.response.send_message("Invalid repository format. Please use `owner/repo_name`.", ephemeral=True)
 
-@bot.command()
-async def remove(ctx, repo_full_name: str):
+@bot.tree.command(name="gh_remove", description="Stop monitoring a GitHub repository.")
+@app_commands.describe(repo_full_name="The repository in owner/repo_name format")
+async def remove(interaction: discord.Interaction, repo_full_name: str):
     try:
         owner, repo_name = repo_full_name.split("/")
         initial_len = len(config["repositories"])
@@ -55,16 +105,16 @@ async def remove(ctx, repo_full_name: str):
         ]
         if len(config["repositories"]) < initial_len:
             save_config()
-            await ctx.send(f"Removed {repo_full_name} from monitoring.")
+            await interaction.response.send_message(f"Removed {repo_full_name} from monitoring.")
         else:
-            await ctx.send(f"{repo_full_name} not found in monitoring list.")
+            await interaction.response.send_message(f"{repo_full_name} not found in monitoring list.", ephemeral=True)
     except ValueError:
-        await ctx.send("Invalid repository format. Please use `owner/repo_name`.")
+        await interaction.response.send_message("Invalid repository format. Please use `owner/repo_name`.", ephemeral=True)
 
-@bot.command()
-async def list(ctx):
+@bot.tree.command(name="gh_list", description="List all currently monitored GitHub repositories.")
+async def list_repos(interaction: discord.Interaction):
     if not config["repositories"]:
-        await ctx.send("No repositories are being monitored.")
+        await interaction.response.send_message("No repositories are being monitored.")
         return
 
     message = "Currently monitoring the following repositories:\n"
@@ -72,10 +122,27 @@ async def list(ctx):
         channel = bot.get_channel(repo["channel_id"])
         channel_mention = channel.mention if channel else "#unknown-channel"
         message += f"- {repo['owner']}/{repo['name']} in {channel_mention}\n"
-    await ctx.send(message)
+    await interaction.response.send_message(message)
 
-@tasks.loop(hours=1)
+@bot.tree.command(name="gh_help", description="Show this help message.")
+async def help_command(interaction: discord.Interaction):
+    embed = discord.Embed(
+        title="GitHub Updates Bot Commands",
+        description="Here is the list of available commands:",
+        color=discord.Color.blue()
+    )
+    embed.add_field(name="/gh_add <repo_full_name> <channel>", value="Monitor a new GitHub repository and link it to a specific Discord channel.", inline=False)
+    embed.add_field(name="/gh_remove <repo_full_name>", value="Stop monitoring a GitHub repository.", inline=False)
+    embed.add_field(name="/gh_list", value="List all currently monitored GitHub repositories and their corresponding Discord target channels.", inline=False)
+    embed.add_field(name="/gh_help", value="Show this help message.", inline=False)
+    await interaction.response.send_message(embed=embed)
+
+@tasks.loop(minutes=UPDATE_INTERVAL_MINUTES)
 async def check_for_updates():
+    # Add random jitter (0 to 60 seconds) to avoid mathematically perfect intervals
+    jitter_seconds = random.uniform(0, 60)
+    await asyncio.sleep(jitter_seconds)
+
     print("Checking for new releases...")
     for repo_info in config["repositories"]:
         repo_full_name = f"{repo_info['owner']}/{repo_info['name']}"
@@ -86,9 +153,13 @@ async def check_for_updates():
                 last_checked_releases[repo_full_name] = latest_release.tag_name
                 channel = bot.get_channel(repo_info["channel_id"])
                 if channel:
+                    release_body = latest_release.body or "*No release notes provided.*"
+                    if len(release_body) > 4096:
+                        release_body = release_body[:4093] + "..."
+
                     embed = discord.Embed(
                         title=f"New Release: {latest_release.title}",
-                        description=latest_release.body,
+                        description=release_body,
                         url=latest_release.html_url
                     )
                     embed.set_author(name=repo_full_name)
@@ -98,4 +169,4 @@ async def check_for_updates():
 async def before_check_for_updates():
     await bot.wait_until_ready()
 
-bot.run(DISCORD_TOKEN)
+bot.run(DISCORD_BOT_TOKEN)

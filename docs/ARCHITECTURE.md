@@ -6,11 +6,12 @@ This document describes the high-level architecture, component designs, data flo
 
 ## 1. System Overview
 
-The GitHub Updates Bot is a lightweight, asynchronous Python application designed to act as a bridge between the GitHub REST API and the Discord Gateway API. 
+The GitHub Updates Bot is a lightweight, asynchronous Python application designed to act as a bridge between the GitHub REST API and the Discord Gateway API.
 
 The bot operates on a hybrid event-driven and polling model:
-*   **Event-Driven**: Captures Discord Gateway events for admin prefix commands (`!add`, `!remove`, `!list`).
-*   **Periodic Polling**: Employs a background loop to regularly poll GitHub for repository updates, comparing results against an in-memory cache of previously seen releases to decide when to broadcast alerts.
+
+* **Event-driven commands**: Registers Discord application commands (`/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`) for repository administration.
+* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against an in-memory cache of previously seen tags before broadcasting alerts.
 
 ---
 
@@ -37,17 +38,17 @@ The application consists of three primary architectural components:
 ```
 
 ### A. Discord Command Handler (`bot.py`)
-*   **Technology**: `discord.py` (Asynchronous wrapper around the Discord Gateway).
-*   **Responsibility**: Coordinates connection handshakes, processes guild messages matching command prefixes, and handles formatted rich text formatting (`discord.Embed`).
-*   **Scheduler Thread**: Utilizes `discord.ext.tasks` to trigger background release audits on an asynchronous sleep interval (default: 1 hour).
+* **Technology**: `discord.py` asynchronous wrapper around the Discord Gateway.
+* **Responsibility**: Coordinates connection handshakes, synchronizes slash commands, manages startup/shutdown owner DMs, and formats release notifications with `discord.Embed`.
+* **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized jitter before each pass.
 
 ### B. GitHub REST client (`github_client.py`)
-*   **Technology**: `PyGithub` (Object-oriented wrapper around the GitHub REST API v3).
-*   **Responsibility**: Instantiates the REST connection using a GitHub Personal Access Token (PAT) and queries target repositories for the single latest release.
+* **Technology**: `PyGithub`, an object-oriented wrapper around the GitHub REST API v3.
+* **Responsibility**: Instantiates the REST connection using a GitHub Personal Access Token and queries target repositories for the single latest release.
 
 ### C. Persistent Configuration Store (`config.json`)
-*   **Technology**: Flat JSON File.
-*   **Responsibility**: Serves as the database. It stores an array of configuration records mapping repositories to Discord Channel Snowflakes. 
+* **Technology**: Flat JSON file.
+* **Responsibility**: Serves as the local runtime data store. It stores configuration records that map repositories to Discord channel snowflake IDs.
 
 ---
 
@@ -57,7 +58,7 @@ The application consists of three primary architectural components:
 When a server moderator adds a repository to be tracked:
 
 ```
-[User] --( !add python/cpython #general )--> [Discord Gateway]
+[User] --( /gh_add python/cpython #general )--> [Discord Gateway]
                                                      |
                                                      v
                                              [bot.py (Command)]
@@ -105,11 +106,12 @@ The background loop wakes up periodically and executes the following sequence:
 To ensure high availability and prevent bot crashes, several safety mechanisms are built into the data pipelines:
 
 ### A. API Failure Tolerance
-*   **GitHub Downtime/404**: `github_client.py` wraps network-bound transactions in `try-except` blocks. If a repository is renamed, deleted, or GitHub experiences downtime, the client logs the failure to standard error output and returns `None`, allowing the background scheduler loop to continue audit passes for other repositories.
-*   **Discord Channel Permissions**: If a target channel has been archived, deleted, or the bot’s text permissions were revoked, the message-sending routine catches exceptions gracefully rather than crashing the background thread.
+* **GitHub downtime or missing repositories**: `github_client.py` wraps network-bound transactions in `try-except` blocks. If a repository is renamed, deleted, or GitHub experiences downtime, the client logs the failure and returns `None`, allowing the background scheduler loop to continue audit passes for other repositories.
+* **Oversized release notes**: Release bodies are truncated before being placed in a Discord embed description, keeping messages within Discord's embed limits.
+* **Discord channel lookup**: If a configured channel cannot be resolved, the release notification is skipped for that pass.
 
 ### B. Payload Validation
-*   Input checking validates command arguments. Users attempting to register invalid formats (e.g., `pythoncpython` instead of `python/cpython`) are notified immediately with helpful instructions, preventing corrupted entries from entering the database `config.json`.
+* Input checking validates command arguments. Users attempting to register invalid formats, such as `pythoncpython` instead of `python/cpython`, are notified immediately with helpful instructions, preventing corrupted entries from entering `config.json`.
 
 ---
 
@@ -118,5 +120,5 @@ To ensure high availability and prevent bot crashes, several safety mechanisms a
 When transitioning this prototype into a production service supporting hundreds of guilds and repositories, the following upgrades are recommended:
 
 1.  **Stateful Database**: Replace the file-based `config.json` with an ACID-compliant database (such as SQLite or PostgreSQL) combined with an ORM (like SQLAlchemy) to eliminate risk of race conditions during concurrent admin command execution.
-2.  **Slash Commands**: Refactor bot prefix parsing (`!add`) to modern Application Commands (Slash Commands) to improve user discoverability, security, and native permission control interfaces.
-3.  **Webhook Integration**: For high-scale operations, replace polling with GitHub Webhooks (requires hosting a public web service/receiver). This changes the update mechanism from a pull-based model to a real-time push-based model, reducing GitHub API footprint to near zero.
+2.  **Permission Controls**: Add owner-only or role-based checks to repository administration commands.
+3.  **Webhook Integration**: For high-scale operations, replace polling with GitHub Webhooks, which require hosting a public web service or receiver. This changes the update mechanism from pull-based polling to real-time push delivery, reducing GitHub API usage to near zero.

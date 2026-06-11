@@ -3,6 +3,15 @@
 This document serves as an architectural index and development guide for AI agents, sub-agents, and automated developer systems interacting with this repository.
 
 ---
+## Documentation
+
+For more detailed information, please refer to the following documents:
+
+- [**Architecture Guide**](docs/ARCHITECTURE.md): A deep dive into the system architecture, component design, data flows, and error handling.
+- [**Contribution Guidelines**](docs/CONTRIBUTING.md): Instructions and best practices for contributing to this project.
+- [**Changelog**](docs/CHANGELOG.md): A complete history of all project versions and their respective changes.
+
+---
 
 ## System Architecture
 
@@ -14,7 +23,7 @@ The repository is built around a lightweight event-driven design integrating the
 |  Gateway    |       [github_client.py]       |  (PyGithub)   |
 +-------------+                                +---------------+
        ^
-       | (!add, !remove, !list)
+       | (/gh_add, /gh_remove, /gh_list, /gh_help)
        v
 +-------------+
 |   bot.py    | <---> [config.json]
@@ -27,8 +36,8 @@ The repository is built around a lightweight event-driven design integrating the
     *   **Entry Point**: Runs the primary `discord.ext.commands.Bot` instance.
     *   **State Management**: Loads and saves runtime configurations to `config.json`.
     *   **Discord Gateway Events**: Listens for connection initialization (`on_ready`).
-    *   **Gateway Commands**: Implements administrative command interfaces: `!add`, `!remove`, and `!list`.
-    *   **Scheduled Tasks**: Executes a periodic scheduler thread (`discord.ext.tasks.loop`) to fetch, check, and report on GitHub release status differences.
+    *   **Gateway Commands**: Implements administrative command interfaces: `/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`.
+    *   **Scheduled Tasks**: Executes a periodic scheduler task (`discord.ext.tasks.loop`) to fetch, check, and report on GitHub release status differences.
 
 2.  **`github_client.py`**
     *   **Wrapper Client**: Isolates interactions with the GitHub REST API using `PyGithub`.
@@ -56,8 +65,8 @@ The repository is built around a lightweight event-driven design integrating the
 When implementing updates or maintaining this codebase, observe the following rules and design principles:
 
 ### 1. Maintain Intent Security
-*   **Gateway Intents**: The bot relies on `discord.Intents.default()` and explicitly enables `intents.message_content = True` to parse the commands. Any command prefix or syntax modifications must remain aligned with these gateway intents.
-*   **Authentication**: Never write secrets directly to source files. Always use `os.getenv()` with a fallback to avoid crashing when running tests or parsing configurations.
+*   **Gateway Intents**: The bot relies on `discord.Intents.default()` and explicitly enables `intents.message_content = True`. Any command syntax modifications must remain aligned with configured gateway intents and Discord application command behavior.
+*   **Authentication**: Never write secrets directly to source files. Always use `os.getenv()` with a fallback where appropriate to avoid crashing during tests or configuration parsing.
 
 ### 2. Configuration Management
 *   Keep the configuration serialization thread-safe and crash-resilient. When writing modifications to `config.json`, utilize atomic-safe techniques if appropriate or ensure clean error traps so a write failure doesn't corrupt the configuration.
