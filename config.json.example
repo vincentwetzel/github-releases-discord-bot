@@ -1,0 +1,14 @@
+{
+    "repositories": [
+        {
+            "owner": "owner1",
+            "name": "repo1",
+            "channel_id": 123456789012345678
+        },
+        {
+            "owner": "owner2",
+            "name": "repo2",
+            "channel_id": 987654321098765432
+        }
+    ]
+}
