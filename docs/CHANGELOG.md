@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+* Persist the last announced release tag in each repository configuration record so release notifications are not repeated after a restart.
+* Updated setup, architecture, and contribution documentation to match the slash-command workflow and current configuration schema.
+
 ## [0.1.0] - 2026-06-11
 
 ### Added

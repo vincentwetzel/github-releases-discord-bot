@@ -11,7 +11,7 @@ The GitHub Updates Bot is a lightweight, asynchronous Python application designe
 The bot operates on a hybrid event-driven and polling model:
 
 * **Event-driven commands**: Registers Discord application commands (`/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`) for repository administration.
-* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against an in-memory cache of previously seen tags before broadcasting alerts.
+* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against the persisted `last_release_tag` before broadcasting alerts.
 
 ---
 
@@ -48,7 +48,20 @@ The application consists of three primary architectural components:
 
 ### C. Persistent Configuration Store (`config.json`)
 * **Technology**: Flat JSON file.
-* **Responsibility**: Serves as the local runtime data store. It stores configuration records that map repositories to Discord channel snowflake IDs.
+* **Responsibility**: Serves as the local runtime data store. It stores configuration records that map repositories to Discord channel snowflake IDs and retain the last announced release tag across restarts.
+
+Each repository record has this shape:
+
+```json
+{
+    "owner": "string",
+    "name": "string",
+    "channel_id": 123456789012345678,
+    "last_release_tag": "string (optional)"
+}
+```
+
+`last_release_tag` is optional for backward compatibility with existing configuration files. It is added when the first release check discovers a release.
 
 ---
 
@@ -74,7 +87,7 @@ When a server moderator adds a repository to be tracked:
 [User] <----( "Added python/cpython..." )------------+
 ```
 
-### B. Update Polling Loop Flow (Hourly Routine)
+### B. Update Polling Loop Flow (Periodic Routine)
 The background loop wakes up periodically and executes the following sequence:
 
 ```
@@ -88,13 +101,13 @@ The background loop wakes up periodically and executes the following sequence:
          |                       v
          |            (GitHub API REST Call)
          |                       |
-         |         [Check tag_name against cache]
+         |         [Check tag_name against persisted last_release_tag]
          |                       |
          +-----------------------+---> [Is tag_name new/different?]
                                                    |
                                                    +---> YES: [Construct Discord Embed]
                                                    |     [Post to configured Channel ID]
-                                                   |     [Update local release cache]
+                                                   |     [Persist last_release_tag]
                                                    |
                                                    +---> NO:  [Skip repository / No-op]
 ```

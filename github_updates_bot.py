@@ -48,7 +48,6 @@ bot = GitHubUpdatesBot(command_prefix="gh!", intents=intents)
 bot.owner_id = int(OWNER_DISCORD_ID)
 
 config = {"repositories": []}
-last_checked_releases = {}
 
 def load_config():
     global config
@@ -149,8 +148,9 @@ async def check_for_updates():
         latest_release = get_latest_release(repo_info["owner"], repo_info["name"])
 
         if latest_release:
-            if repo_full_name not in last_checked_releases or last_checked_releases[repo_full_name] != latest_release.tag_name:
-                last_checked_releases[repo_full_name] = latest_release.tag_name
+            if repo_info.get("last_release_tag") != latest_release.tag_name:
+                repo_info["last_release_tag"] = latest_release.tag_name
+                save_config()
                 channel = bot.get_channel(repo_info["channel_id"])
                 if channel:
                     release_body = latest_release.body or "*No release notes provided.*"

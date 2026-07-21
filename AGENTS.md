@@ -34,10 +34,10 @@ The repository is built around a lightweight event-driven design integrating the
 
 1.  **`github_updates_bot.py`**
     *   **Entry Point**: Runs the primary `discord.ext.commands.Bot` instance.
-    *   **State Management**: Loads and saves runtime configurations to `config.json`.
+    *   **State Management**: Loads and saves runtime configurations and the last announced release tag to `config.json`.
     *   **Discord Gateway Events**: Listens for connection initialization (`on_ready`).
     *   **Gateway Commands**: Implements administrative command interfaces: `/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`.
-    *   **Scheduled Tasks**: Executes a periodic scheduler task (`discord.ext.tasks.loop`) to fetch, check, and report on GitHub release status differences.
+    *   **Scheduled Tasks**: Executes a periodic scheduler task (`discord.ext.tasks.loop`) to fetch, check, and report on GitHub release status differences, persisting `last_release_tag` to avoid repeat announcements after restarts.
 
 2.  **`github_client.py`**
     *   **Wrapper Client**: Isolates interactions with the GitHub REST API using `PyGithub`.
@@ -52,7 +52,8 @@ The repository is built around a lightweight event-driven design integrating the
                 {
                     "owner": "string (GitHub user/organization)",
                     "name": "string (GitHub repository name)",
-                    "channel_id": "integer (Discord Guild Text Channel Snowflakes ID)"
+                    "channel_id": "integer (Discord Guild Text Channel Snowflakes ID)",
+                    "last_release_tag": "string (optional; last announced release tag)"
                 }
             ]
         }

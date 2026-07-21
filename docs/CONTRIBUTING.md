@@ -15,6 +15,7 @@ We welcome contributions to the GitHub Updates Bot! Please follow these guidelin
 * Use clear and concise variable and function names.
 * Add comments only where they clarify non-obvious behavior.
 * Keep Discord command names, README examples, and architecture docs in sync.
+* Document configuration-schema or command-behavior changes in the README and architecture guide.
 * Do not commit secrets, bot tokens, personal access tokens, logs, virtual environments, or generated Python caches.
 
 ## Manual Checks
@@ -23,10 +24,9 @@ Before opening a pull request, run through the relevant local checks:
 
 ```bash
 python -m compileall github_updates_bot.py github_client.py
-python github_updates_bot.py
 ```
 
-Stop the bot after confirming it starts, syncs commands, and sends the owner startup DM.
+For an authenticated manual smoke test, run `python github_updates_bot.py` and stop the bot after confirming it starts, syncs commands, and sends the owner startup DM. Do not run that step in automated checks without valid credentials.
 
 ## Pull Requests
 

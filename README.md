@@ -7,7 +7,7 @@ A Discord bot that monitors GitHub repositories for new releases and posts them 
 * **Multi-repository monitoring**: Watch multiple GitHub repositories at the same time.
 * **Targeted delivery**: Send each repository's release updates to a specific Discord text channel.
 * **Rich embeds**: Post release title, notes, author, and release link in Discord embeds.
-* **Persistent configuration**: Store repository mappings in a local `config.json` file.
+* **Persistent configuration**: Store repository mappings and the last announced release tag in a local `config.json` file.
 * **Owner notifications**: DM the configured owner when the bot starts or shuts down.
 
 ---
@@ -137,9 +137,9 @@ On Windows:
 
 ## Usage & Commands
 
-Once the bot is online in your server, you can configure the repositories you want to monitor directly using Discord text commands.
+Once the bot is online in your server, configure monitored repositories using Discord slash commands.
 
-*Note: Ensure the bot has access to view and send messages in the target text channel.*
+*Note: Ensure the bot can view the target channel and send messages with embeds there. Commands must be run in a server where the bot is installed.*
 
 ### `/gh_add <repo_full_name> <channel>`
 
