@@ -24,7 +24,7 @@ The application consists of three primary architectural components:
 |                        Application                        |
 |                                                           |
 |  +------------------+             +--------------------+  |
-|  |  bot.py          | ----------> |  github_client.py  |  |
+|  |  github_updates_bot.py | -----> |  github_client.py  |  |
 |  |  (Discord.py     |             |  (PyGithub Client) |  |
 |  |   Core & Task)   |             +--------------------+  |
 |  +------------------+                       |             |
@@ -37,7 +37,7 @@ The application consists of three primary architectural components:
 +-----------------------------------------------------------+
 ```
 
-### A. Discord Command Handler (`bot.py`)
+### A. Discord Command Handler (`github_updates_bot.py`)
 * **Technology**: `discord.py` asynchronous wrapper around the Discord Gateway.
 * **Responsibility**: Coordinates connection handshakes, synchronizes slash commands, manages startup/shutdown owner DMs, and formats release notifications with `discord.Embed`.
 * **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized jitter before each pass.
@@ -61,7 +61,7 @@ When a server moderator adds a repository to be tracked:
 [User] --( /gh_add python/cpython #general )--> [Discord Gateway]
                                                      |
                                                      v
-                                             [bot.py (Command)]
+                                      [github_updates_bot.py (Command)]
                                                      |
                                                      +---> [Parse Arguments & Resolve Channel]
                                                      |

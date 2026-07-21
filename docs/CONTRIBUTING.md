@@ -22,8 +22,8 @@ We welcome contributions to the GitHub Updates Bot! Please follow these guidelin
 Before opening a pull request, run through the relevant local checks:
 
 ```bash
-python -m compileall bot.py github_client.py
-python bot.py
+python -m compileall github_updates_bot.py github_client.py
+python github_updates_bot.py
 ```
 
 Stop the bot after confirming it starts, syncs commands, and sends the owner startup DM.

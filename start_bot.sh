@@ -18,7 +18,7 @@ if [ -f ".venv/bin/activate" ]; then
 fi
 
 # Run the bot in the background using nohup, outputting logs to bot.log
-nohup python bot.py > bot.log 2>&1 &
+nohup python github_updates_bot.py > bot.log 2>&1 &
 
 # Save the Process ID (PID) so the stop script knows what to kill
 echo $! > bot.pid

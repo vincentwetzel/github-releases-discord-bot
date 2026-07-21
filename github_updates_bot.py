@@ -1,4 +1,4 @@
-# bot.py
+# github_updates_bot.py
 
 import os
 import sys

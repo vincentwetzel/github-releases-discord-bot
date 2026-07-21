@@ -112,7 +112,7 @@ UPDATE_INTERVAL_MINUTES=15
 Once configuration is complete, start the bot using your Python interpreter:
 
 ```bash
-python bot.py
+python github_updates_bot.py
 ```
 
 Upon a successful connection, you will see a console message:

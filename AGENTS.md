@@ -26,13 +26,13 @@ The repository is built around a lightweight event-driven design integrating the
        | (/gh_add, /gh_remove, /gh_list, /gh_help)
        v
 +-------------+
-|   bot.py    | <---> [config.json]
+|   github_updates_bot.py | <---> [config.json]
 +-------------+
 ```
 
 ### Module Breakdown
 
-1.  **`bot.py`**
+1.  **`github_updates_bot.py`**
     *   **Entry Point**: Runs the primary `discord.ext.commands.Bot` instance.
     *   **State Management**: Loads and saves runtime configurations to `config.json`.
     *   **Discord Gateway Events**: Listens for connection initialization (`on_ready`).

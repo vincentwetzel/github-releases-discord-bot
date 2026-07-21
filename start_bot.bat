@@ -11,4 +11,4 @@ title GitHubUpdatesBot
 if exist ".venv\Scripts\activate.bat" (
     call ".venv\Scripts\activate.bat"
 )
-python bot.py
+python github_updates_bot.py
