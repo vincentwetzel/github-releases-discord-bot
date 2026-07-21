@@ -1,12 +1,12 @@
 # Architecture Documentation
 
-This document describes the high-level architecture, component designs, data flows, and error-handling strategies of the **GitHub Updates Bot**.
+This document describes the high-level architecture, component designs, data flows, and error-handling strategies of the **GitHub Releases Discord Bot**.
 
 ---
 
 ## 1. System Overview
 
-The GitHub Updates Bot is a lightweight, asynchronous Python application designed to act as a bridge between the GitHub REST API and the Discord Gateway API.
+The GitHub Releases Discord Bot is a lightweight, asynchronous Python application designed to act as a bridge between the GitHub REST API and the Discord Gateway API.
 
 The bot operates on a hybrid event-driven and polling model:
 
@@ -24,7 +24,7 @@ The application consists of three primary architectural components:
 |                        Application                        |
 |                                                           |
 |  +------------------+             +--------------------+  |
-|  |  github_updates_bot.py | -----> |  github_client.py  |  |
+|  |  github_releases_discord_bot.py | -----> |  github_client.py  |  |
 |  |  (Discord.py     |             |  (PyGithub Client) |  |
 |  |   Core & Task)   |             +--------------------+  |
 |  +------------------+                       |             |
@@ -37,10 +37,10 @@ The application consists of three primary architectural components:
 +-----------------------------------------------------------+
 ```
 
-### A. Discord Command Handler (`github_updates_bot.py`)
+### A. Discord Command Handler (`github_releases_discord_bot.py`)
 * **Technology**: `discord.py` asynchronous wrapper around the Discord Gateway.
-* **Responsibility**: Coordinates connection handshakes, synchronizes slash commands, manages startup/shutdown owner DMs, and formats release notifications with `discord.Embed`.
-* **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized jitter before each pass.
+* **Responsibility**: Coordinates connection handshakes, synchronizes slash commands, manages startup owner DMs, and formats release notifications with `discord.Embed`.
+* **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized delay before each pass.
 
 ### B. GitHub REST client (`github_client.py`)
 * **Technology**: `PyGithub`, an object-oriented wrapper around the GitHub REST API v3.
@@ -63,6 +63,8 @@ Each repository record has this shape:
 
 `last_release_tag` is optional for backward compatibility with existing configuration files. It is added when the first release check discovers a release.
 
+The current write path uses a temporary file and `os.replace(...)` so configuration updates are written atomically on platforms that support it.
+
 ---
 
 ## 3. Data Flows
@@ -74,7 +76,7 @@ When a server moderator adds a repository to be tracked:
 [User] --( /gh_add python/cpython #general )--> [Discord Gateway]
                                                      |
                                                      v
-                                      [github_updates_bot.py (Command)]
+                                      [github_releases_discord_bot.py (Command)]
                                                      |
                                                      +---> [Parse Arguments & Resolve Channel]
                                                      |
@@ -103,7 +105,7 @@ The background loop wakes up periodically and executes the following sequence:
          |                       |
          |         [Check tag_name against persisted last_release_tag]
          |                       |
-         +-----------------------+---> [Is tag_name new/different?]
+        +-----------------------+---> [Is tag_name new/different?]
                                                    |
                                                    +---> YES: [Construct Discord Embed]
                                                    |     [Post to configured Channel ID]
@@ -125,6 +127,15 @@ To ensure high availability and prevent bot crashes, several safety mechanisms a
 
 ### B. Payload Validation
 * Input checking validates command arguments. Users attempting to register invalid formats, such as `pythoncpython` instead of `python/cpython`, are notified immediately with helpful instructions, preventing corrupted entries from entering `config.json`.
+
+---
+
+## 6. Implementation Notes
+
+* The bot loads `.env` values from the repository root when present, allowing local development without an additional dependency.
+* Application commands are synchronized on the Discord `on_ready` event before the release polling loop starts.
+* `github_client.py` returns only the latest release object, which avoids unnecessary deep traversal of release history.
+* Release embeds use the release title or tag as the title, the release URL as the link, and the author login in the footer when available.
 
 ---
 

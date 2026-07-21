@@ -7,7 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 * Persist the last announced release tag in each repository configuration record so release notifications are not repeated after a restart.
-* Updated setup, architecture, and contribution documentation to match the slash-command workflow and current configuration schema.
+* Updated the README, architecture guide, and contribution guide to match the current slash-command workflow, startup DM behavior, config schema, and embed handling.
+* Documented the current polling behavior, including the small randomized delay before each release check.
+* Clarified that release notifications are delivered as Discord embeds and that release notes are truncated to fit Discord limits.
 
 ## [0.1.0] - 2026-06-11
 

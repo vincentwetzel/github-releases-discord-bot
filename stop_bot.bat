@@ -7,4 +7,4 @@ del "%temp%\stop_bot.vbs"
 exit /b
 
 :main
-taskkill /FI "WINDOWTITLE eq GitHubUpdatesBot*" /F /T
+taskkill /FI "WINDOWTITLE eq GitHubReleasesDiscordBot*" /F /T

@@ -1,6 +1,6 @@
 # Contributing
 
-We welcome contributions to the GitHub Updates Bot! Please follow these guidelines to ensure a smooth development process.
+We welcome contributions to the GitHub Releases Discord Bot! Please follow these guidelines to ensure a smooth development process.
 
 ## Local Setup
 
@@ -8,6 +8,7 @@ We welcome contributions to the GitHub Updates Bot! Please follow these guidelin
 2.  Install dependencies with `pip install -r requirements.txt`.
 3.  Copy `.env.example` to `.env` and fill in local credentials.
 4.  Keep `.env` and runtime `config.json` files out of commits.
+5.  Use `config.json.example` only as a reference for the runtime schema, not as a committed working file.
 
 ## Coding Standards
 
@@ -16,6 +17,8 @@ We welcome contributions to the GitHub Updates Bot! Please follow these guidelin
 * Add comments only where they clarify non-obvious behavior.
 * Keep Discord command names, README examples, and architecture docs in sync.
 * Document configuration-schema or command-behavior changes in the README and architecture guide.
+* Preserve backward compatibility for existing `config.json` entries when changing the schema.
+* Keep release-note text within Discord embed limits when updating notification formatting.
 * Do not commit secrets, bot tokens, personal access tokens, logs, virtual environments, or generated Python caches.
 
 ## Manual Checks
@@ -23,10 +26,10 @@ We welcome contributions to the GitHub Updates Bot! Please follow these guidelin
 Before opening a pull request, run through the relevant local checks:
 
 ```bash
-python -m compileall github_updates_bot.py github_client.py
+python -m compileall github_releases_discord_bot.py github_client.py
 ```
 
-For an authenticated manual smoke test, run `python github_updates_bot.py` and stop the bot after confirming it starts, syncs commands, and sends the owner startup DM. Do not run that step in automated checks without valid credentials.
+For an authenticated manual smoke test, run `python github_releases_discord_bot.py` and stop the bot after confirming it starts, syncs commands, sends the owner startup DM, and creates or updates `config.json` as expected. Do not run that step in automated checks without valid credentials.
 
 ## Pull Requests
 

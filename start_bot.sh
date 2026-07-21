@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Starting GitHub Updates Bot in the background..."
+echo "Starting GitHub Releases Discord Bot in the background..."
 
 # Stop any bot process left over from a previous start.  This covers both the
 # tracked PID and instances started without (or before) bot.pid was created.
@@ -13,12 +13,12 @@ if [ -f "bot.pid" ]; then
     rm -f bot.pid
 fi
 
-BOT_PIDS=$(pgrep -f '[g]ithub_updates_bot\.py' 2>/dev/null || true)
+BOT_PIDS=$(pgrep -f '[g]ithub_releases_discord_bot\.py' 2>/dev/null || true)
 if [ -n "$BOT_PIDS" ]; then
     echo "Stopping existing bot instance(s)..."
     kill $BOT_PIDS 2>/dev/null || true
     sleep 1
-    REMAINING_PIDS=$(pgrep -f '[g]ithub_updates_bot\.py' 2>/dev/null || true)
+    REMAINING_PIDS=$(pgrep -f '[g]ithub_releases_discord_bot\.py' 2>/dev/null || true)
     [ -z "$REMAINING_PIDS" ] || kill -9 $REMAINING_PIDS 2>/dev/null || true
 fi
 
@@ -27,7 +27,7 @@ if [ -f ".venv/bin/activate" ]; then
 fi
 
 # Run the bot in the background using nohup, outputting logs to bot.log
-nohup python github_updates_bot.py > bot.log 2>&1 &
+nohup python github_releases_discord_bot.py > bot.log 2>&1 &
 
 # Save the Process ID (PID) so the stop script knows what to kill
 echo $! > bot.pid

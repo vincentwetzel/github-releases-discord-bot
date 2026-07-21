@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Stopping GitHub Updates Bot..."
+echo "Stopping GitHub Releases Discord Bot..."
 
 if [ -f "bot.pid" ]; then
     PID=$(cat bot.pid)

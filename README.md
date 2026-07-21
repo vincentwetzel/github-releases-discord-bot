@@ -1,4 +1,4 @@
-# GitHub Updates Bot
+# GitHub Releases Discord Bot
 
 A Discord bot that monitors GitHub repositories for new releases and posts them to designated channels.
 
@@ -8,7 +8,7 @@ A Discord bot that monitors GitHub repositories for new releases and posts them 
 * **Targeted delivery**: Send each repository's release updates to a specific Discord text channel.
 * **Rich embeds**: Post release title, notes, author, and release link in Discord embeds.
 * **Persistent configuration**: Store repository mappings and the last announced release tag in a local `config.json` file.
-* **Owner notifications**: DM the configured owner when the bot starts or shuts down.
+* **Owner notifications**: DM the configured owner when the bot starts successfully.
 
 ---
 
@@ -103,7 +103,7 @@ OWNER_DISCORD_ID=your_discord_user_id_here
 UPDATE_INTERVAL_MINUTES=15
 ```
 
-`config.json` is created and updated by the bot at runtime. Use `config.json.example` as a reference if you need to seed it manually.
+`config.json` is created and updated by the bot at runtime. Use `config.json.example` as a reference if you need to seed it manually. Each repository entry can also store `last_release_tag` so the bot avoids repeat announcements after a restart.
 
 ---
 
@@ -112,12 +112,12 @@ UPDATE_INTERVAL_MINUTES=15
 Once configuration is complete, start the bot using your Python interpreter:
 
 ```bash
-python github_updates_bot.py
+python github_releases_discord_bot.py
 ```
 
 Upon a successful connection, you will see a console message:
 
-`Logged in as GitHub Updates Bot#1234`
+`Logged in as GitHub Releases Discord Bot#1234`
 
 You can also use the included helper scripts:
 
@@ -137,7 +137,7 @@ On Windows:
 
 ## Usage & Commands
 
-Once the bot is online in your server, configure monitored repositories using Discord slash commands.
+Once the bot is online in your server, configure monitored repositories using Discord slash commands. The bot syncs its application commands on startup.
 
 *Note: Ensure the bot can view the target channel and send messages with embeds there. Commands must be run in a server where the bot is installed.*
 
@@ -146,12 +146,14 @@ Once the bot is online in your server, configure monitored repositories using Di
 Monitor a new GitHub repository and link it to a specific Discord channel.
 
 * **Example**: `/gh_add python/cpython #general`
+* **Note**: The repository name must use `owner/name` format.
 
 ### `/gh_remove <repo_full_name>`
 
 Stop monitoring a GitHub repository.
 
 * **Example**: `/gh_remove python/cpython`
+* **Note**: The repository name must use `owner/name` format.
 
 ### `/gh_list`
 
@@ -162,3 +164,12 @@ List all currently monitored GitHub repositories and their corresponding Discord
 ### `/gh_help`
 
 Show the available bot commands.
+
+---
+
+## Behavior Notes
+
+* Release notifications are delivered as Discord embeds.
+* Release notes are truncated to fit Discord's embed description limit.
+* The background checker uses the configured `UPDATE_INTERVAL_MINUTES` value and adds a small random delay before each pass.
+* If a repository cannot be resolved or a release cannot be fetched, the bot skips that repository and continues checking the rest.
