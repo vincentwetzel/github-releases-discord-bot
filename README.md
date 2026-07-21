@@ -28,8 +28,8 @@ Ensure you have the following installed on your system:
 Clone this repository to your local machine:
 
 ```bash
-git clone https://github.com/your-username/github-updates-bot.git
-cd github-updates-bot
+git clone https://github.com/vincentwetzel/github-releases-discord-bot.git
+cd github-releases-discord-bot
 ```
 
 ### 3. Create a Virtual Environment and Install Dependencies

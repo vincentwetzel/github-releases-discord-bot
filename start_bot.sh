@@ -2,15 +2,24 @@
 
 echo "Starting GitHub Updates Bot in the background..."
 
+# Stop any bot process left over from a previous start.  This covers both the
+# tracked PID and instances started without (or before) bot.pid was created.
 if [ -f "bot.pid" ]; then
     PID=$(cat bot.pid)
     if ps -p $PID > /dev/null 2>&1; then
-        echo "Error: Bot is already running with PID $PID. Please run stop_bot.sh first."
-        exit 1
-    else
-        echo "Found stale bot.pid, cleaning it up..."
-        rm bot.pid
+        echo "Stopping existing bot with PID $PID..."
+        kill "$PID" 2>/dev/null || true
     fi
+    rm -f bot.pid
+fi
+
+BOT_PIDS=$(pgrep -f '[g]ithub_updates_bot\.py' 2>/dev/null || true)
+if [ -n "$BOT_PIDS" ]; then
+    echo "Stopping existing bot instance(s)..."
+    kill $BOT_PIDS 2>/dev/null || true
+    sleep 1
+    REMAINING_PIDS=$(pgrep -f '[g]ithub_updates_bot\.py' 2>/dev/null || true)
+    [ -z "$REMAINING_PIDS" ] || kill -9 $REMAINING_PIDS 2>/dev/null || true
 fi
 
 if [ -f ".venv/bin/activate" ]; then
