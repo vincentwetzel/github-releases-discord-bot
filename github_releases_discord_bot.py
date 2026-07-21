@@ -23,7 +23,10 @@ if env_file.exists():
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    handlers=[logging.FileHandler("bot.log", encoding="utf-8"), logging.StreamHandler()],
+    handlers=[
+        logging.FileHandler(Path(__file__).with_name("bot.log"), encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
 )
 logger = logging.getLogger(__name__)
 
@@ -32,7 +35,7 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 OWNER_DISCORD_ID = int(os.getenv("OWNER_DISCORD_ID", "0"))
 UPDATE_INTERVAL_MINUTES = int(os.getenv("UPDATE_INTERVAL_MINUTES", "15"))
-CONFIG_FILE = "config.json"
+CONFIG_FILE = Path(__file__).with_name("config.json")
 
 
 # Initialize Discord bot with intents
@@ -42,15 +45,15 @@ bot = commands.Bot(command_prefix="/", intents=intents)
 
 
 def load_config():
-    if not os.path.exists(CONFIG_FILE):
+    if not CONFIG_FILE.exists():
         return {"repositories": []}
-    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+    with CONFIG_FILE.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def save_config(config):
-    temporary_file = f"{CONFIG_FILE}.tmp"
-    with open(temporary_file, "w", encoding="utf-8") as f:
+    temporary_file = CONFIG_FILE.with_suffix(".json.tmp")
+    with temporary_file.open("w", encoding="utf-8") as f:
         json.dump(config, f, indent=2)
     os.replace(temporary_file, CONFIG_FILE)
 
@@ -96,7 +99,7 @@ async def check_releases():
                 channel = bot.get_channel(repo["channel_id"])
                 if channel:
                     embed = discord.Embed(
-                        title=latest_release.title or latest_release.tag_name,
+                        title=latest_release.name or latest_release.tag_name,
                         url=latest_release.html_url,
                         description=(latest_release.body or "")[:4000],
                         color=discord.Color.blue(),
