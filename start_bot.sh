@@ -22,12 +22,12 @@ if [ -n "$BOT_PIDS" ]; then
     [ -z "$REMAINING_PIDS" ] || kill -9 $REMAINING_PIDS 2>/dev/null || true
 fi
 
-if [ -f ".venv/bin/activate" ]; then
-    source .venv/bin/activate
-fi
+# Use the configured interpreter when supplied; otherwise use the system
+# Python executable available on the host.
+PYTHON_BIN="${PYTHON_BIN:-python3}"
 
 # Run the bot in the background using nohup, outputting logs to bot.log
-nohup python github_releases_discord_bot.py > bot.log 2>&1 &
+nohup "$PYTHON_BIN" -u github_releases_discord_bot.py > bot.log 2>&1 &
 
 # Save the Process ID (PID) so the stop script knows what to kill
 echo $! > bot.pid
