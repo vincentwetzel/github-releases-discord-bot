@@ -2,6 +2,11 @@
 
 echo "Starting GitHub Releases Discord Bot in the background..."
 
+# Always run from the directory containing this script so relative paths work
+# regardless of the caller's current directory.
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+cd "$SCRIPT_DIR" || exit 1
+
 # Stop any bot process left over from a previous start.  This covers both the
 # tracked PID and instances started without (or before) bot.pid was created.
 if [ -f "bot.pid" ]; then
@@ -22,9 +27,13 @@ if [ -n "$BOT_PIDS" ]; then
     [ -z "$REMAINING_PIDS" ] || kill -9 $REMAINING_PIDS 2>/dev/null || true
 fi
 
-# Use the configured interpreter when supplied; otherwise use the system
-# Python executable available on the host.
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+# Prefer this repository's virtual environment. An explicitly configured
+# PYTHON_BIN still takes precedence, followed by the system Python executable.
+if [ -z "${PYTHON_BIN:-}" ] && [ -x "$SCRIPT_DIR/.venv/bin/python3" ]; then
+    PYTHON_BIN="$SCRIPT_DIR/.venv/bin/python3"
+else
+    PYTHON_BIN="${PYTHON_BIN:-python3}"
+fi
 
 # Run the bot in the background using nohup, outputting logs to bot.log
 nohup "$PYTHON_BIN" -u github_releases_discord_bot.py > bot.log 2>&1 &
