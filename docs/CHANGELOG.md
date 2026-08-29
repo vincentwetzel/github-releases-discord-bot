@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-* Standardized deployment on Ubuntu with repository-local virtual environments and location-independent start/stop scripts.
+* Standardized deployment on Ubuntu with repository-local virtual environments and location-independent start/stop/update scripts.
 * Removed Windows launchers and eliminated the unsafe fallback that could silently run the bot with system Python.
 * Persist the last announced release tag in each repository configuration record so release notifications are not repeated after a restart.
 * Updated the README, architecture guide, and contribution guide to match the current slash-command workflow, startup DM behavior, config schema, and embed handling.

@@ -12,9 +12,11 @@ We welcome contributions to the GitHub Releases Discord Bot! Please follow these
 
 The supported deployment target is Ubuntu on GCP. Use
 `~/github-releases-discord-bot` as the canonical VM path, and give every bot
-its own virtual environment. The repository's `start_bot.sh` and
-`stop_bot.sh` are the only supported process-management scripts. Make them
-executable once after checkout with `chmod +x start_bot.sh stop_bot.sh`.
+its own virtual environment. The repository's `start_bot.sh`, `stop_bot.sh`,
+and `update` scripts are the supported Ubuntu management scripts. Their
+executable permissions should be preserved when committing or restored after
+checkout with `chmod +x start_bot.sh stop_bot.sh update`. `update` requires a
+clean working tree and uses a fast-forward-only pull from `origin/master`.
 
 `start_bot.sh` uses `.venv/bin/python` and fails if that interpreter is absent.
 Only set `PYTHON_BIN` when intentionally selecting an absolute interpreter from

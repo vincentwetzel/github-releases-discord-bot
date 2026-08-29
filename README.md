@@ -122,14 +122,19 @@ Set `PYTHON_BIN=/absolute/path/to/python` only when you intentionally use a
 virtual environment outside this repository. Runtime files are `bot.pid`,
 `bot.log`, and `config.json` in this directory.
 
+The supported management scripts are `start_bot.sh`, `stop_bot.sh`, and
+`update`. The update script requires a clean working tree and performs a
+fast-forward-only update from `origin/master`.
+
 Each bot should have its own virtual environment. A repository-local `.venv`
 is a practical choice on a single VM because dependencies remain isolated and
 the environment is ignored by Git. It is not committed or shared with other
 bots.
 
-To verify the interpreter and running process on GCP:
+To update the clone and verify the interpreter and running process on GCP:
 
 ```bash
+./update
 ./.venv/bin/python -c 'import sys; print(sys.executable); print(sys.version)'
 cat bot.pid
 ps -fp "$(cat bot.pid)"

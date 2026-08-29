@@ -72,11 +72,13 @@ run with the repository-local `.venv/bin/python`, which keeps its dependencies
 isolated from other Python bots on the same VM. The virtual environment is
 ignored by Git and must be created independently on each host.
 
-`start_bot.sh` and `stop_bot.sh` are the only process-management scripts. They
-resolve all paths relative to the repository, so they can be called from any
-working directory. The start script records the bot PID in `bot.pid` and
-appends output to `bot.log`. It manages only the PID recorded by this
-repository and will not search for or terminate unrelated Python processes.
+`start_bot.sh`, `stop_bot.sh`, and `update` are the supported Ubuntu
+management scripts. They resolve all paths relative to the repository, so they
+can be called from any working directory. The start script records the bot PID
+in `bot.pid` and appends output to `bot.log`. It manages only the PID recorded
+by this repository and will not search for or terminate unrelated Python
+processes. The update script requires a clean working tree and performs a
+fast-forward-only update from `origin/master`.
 
 The start script requires `.venv/bin/python` unless the operator explicitly
 sets `PYTHON_BIN` to an executable Python interpreter. This prevents an
