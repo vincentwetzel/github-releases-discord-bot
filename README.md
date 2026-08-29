@@ -28,8 +28,8 @@ Ensure you have the following installed on your system:
 Clone this repository to your local machine:
 
 ```bash
-git clone https://github.com/vincentwetzel/github-releases-discord-bot.git
-cd github-releases-discord-bot
+git clone https://github.com/vincentwetzel/github-releases-discord-bot.git ~/github-releases-discord-bot
+cd ~/github-releases-discord-bot
 ```
 
 ### 3. Create a Virtual Environment and Install Dependencies
@@ -37,17 +37,13 @@ cd github-releases-discord-bot
 It is highly recommended to use a virtual environment to manage dependencies:
 
 ```bash
-# Create virtual environment
-python -m venv .venv
-
-# Activate virtual environment
-# On Windows (CMD/PowerShell):
-.venv\Scripts\activate
-# On Linux/macOS:
+# Create a private virtual environment for this bot
+python3 -m venv .venv
 source .venv/bin/activate
 
 # Install required dependencies
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
 ---
@@ -88,12 +84,6 @@ Copy the example environment file to create your active configuration:
 cp .env.example .env
 ```
 
-On Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
 Then fill in the values in `.env`:
 
 ```env
@@ -109,10 +99,11 @@ UPDATE_INTERVAL_MINUTES=15
 
 ## Running the Bot
 
-Once configuration is complete, start the bot using your Python interpreter:
+Once configuration is complete, start the bot using the Ubuntu helper script:
 
 ```bash
-python github_releases_discord_bot.py
+chmod +x start_bot.sh stop_bot.sh
+./start_bot.sh
 ```
 
 Upon a successful connection, you will see a console message:
@@ -122,15 +113,26 @@ Upon a successful connection, you will see a console message:
 You can also use the included helper scripts:
 
 ```bash
-./start_bot.sh
 ./stop_bot.sh
 ```
 
-On Windows:
+The scripts always resolve paths relative to the repository. `start_bot.sh` uses
+`.venv/bin/python` and fails clearly if that environment has not been created.
+Set `PYTHON_BIN=/absolute/path/to/python` only when you intentionally use a
+virtual environment outside this repository. Runtime files are `bot.pid`,
+`bot.log`, and `config.json` in this directory.
 
-```powershell
-.\start_bot.bat
-.\stop_bot.bat
+Each bot should have its own virtual environment. A repository-local `.venv`
+is a practical choice on a single VM because dependencies remain isolated and
+the environment is ignored by Git. It is not committed or shared with other
+bots.
+
+To verify the interpreter and running process on GCP:
+
+```bash
+./.venv/bin/python -c 'import sys; print(sys.executable); print(sys.version)'
+cat bot.pid
+ps -fp "$(cat bot.pid)"
 ```
 
 ---

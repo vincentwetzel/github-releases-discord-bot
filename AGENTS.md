@@ -77,6 +77,13 @@ When implementing updates or maintaining this codebase, observe the following ru
 *   Avoid redundant GitHub API calls. The background checker runs periodically.
 *   Avoid deep-indexing releases when checking. We only need the latest release object (`repo.get_latest_release()`).
 
-### 4. Code Formatting and Standards
+### 4. Ubuntu Deployment
+*   The canonical deployment directory is `~/github-releases-discord-bot`.
+*   This bot uses its repository-local `.venv`; do not silently fall back to the system Python interpreter.
+*   Each bot deployed to the VM should have its own virtual environment.
+*   Use only `start_bot.sh` and `stop_bot.sh` to manage this bot on GCP Ubuntu. Both scripts resolve paths relative to their own location.
+*   `start_bot.sh` records the process in `bot.pid` and writes output to `bot.log`. It may use an explicitly configured absolute `PYTHON_BIN` when a deliberately external virtual environment is required.
+
+### 5. Code Formatting and Standards
 *   Rigorously adhere to **PEP 8** standards.
 *   Use standard visual feedback on Discord (`discord.Embed`) to represent releases neatly. Ensure markdown truncation for exceptionally long release notes (`latest_release.body` can be up to 65,535 characters, but Discord embeds only support 4,096 characters in the description field. Ensure string slicing is handled safely if limits are exceeded).

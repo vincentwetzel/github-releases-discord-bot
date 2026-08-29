@@ -65,6 +65,24 @@ Each repository record has this shape:
 
 The current write path uses a temporary file and `os.replace(...)` so configuration updates are written atomically on platforms that support it.
 
+### D. Ubuntu Runtime and Process Management
+
+The canonical GCP deployment path is `~/github-releases-discord-bot`. The bot is
+run with the repository-local `.venv/bin/python`, which keeps its dependencies
+isolated from other Python bots on the same VM. The virtual environment is
+ignored by Git and must be created independently on each host.
+
+`start_bot.sh` and `stop_bot.sh` are the only process-management scripts. They
+resolve all paths relative to the repository, so they can be called from any
+working directory. The start script records the bot PID in `bot.pid` and
+appends output to `bot.log`. It manages only the PID recorded by this
+repository and will not search for or terminate unrelated Python processes.
+
+The start script requires `.venv/bin/python` unless the operator explicitly
+sets `PYTHON_BIN` to an executable Python interpreter. This prevents an
+accidental launch with the VM's system Python and makes the runtime dependency
+set unambiguous.
+
 ---
 
 ## 3. Data Flows
@@ -133,6 +151,7 @@ To ensure high availability and prevent bot crashes, several safety mechanisms a
 ## 6. Implementation Notes
 
 * The bot loads `.env` values from the repository root when present, allowing local development without an additional dependency.
+* Runtime deployment targets Ubuntu/GCP using `~/github-releases-discord-bot` and a bot-specific `.venv`.
 * Application commands are synchronized on the Discord `on_ready` event before the release polling loop starts.
 * `github_client.py` returns only the latest release object, which avoids unnecessary deep traversal of release history.
 * Release embeds use the release title or tag as the title, the release URL as the link, and the author login in the footer when available.

@@ -1,43 +1,46 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-echo "Starting GitHub Releases Discord Bot in the background..."
+set -u
 
-# Always run from the directory containing this script so relative paths work
-# regardless of the caller's current directory.
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-cd "$SCRIPT_DIR" || exit 1
+BOT_SCRIPT="$SCRIPT_DIR/github_releases_discord_bot.py"
+PID_FILE="$SCRIPT_DIR/bot.pid"
+LOG_FILE="$SCRIPT_DIR/bot.log"
 
-# Stop any bot process left over from a previous start.  This covers both the
-# tracked PID and instances started without (or before) bot.pid was created.
-if [ -f "bot.pid" ]; then
-    PID=$(cat bot.pid)
-    if ps -p $PID > /dev/null 2>&1; then
+if [ -n "${PYTHON_BIN:-}" ]; then
+    : "Using explicitly configured PYTHON_BIN=$PYTHON_BIN"
+else
+    PYTHON_BIN="$SCRIPT_DIR/.venv/bin/python"
+fi
+
+if [ ! -x "$PYTHON_BIN" ]; then
+    echo "Python interpreter not found: $PYTHON_BIN" >&2
+    echo "Create the bot's virtual environment with:" >&2
+    echo "  python3 -m venv '$SCRIPT_DIR/.venv'" >&2
+    echo "  '$SCRIPT_DIR/.venv/bin/python' -m pip install -r '$SCRIPT_DIR/requirements.txt'" >&2
+    exit 1
+fi
+
+# Restart only the process recorded by this repository. Never kill every
+# Python process matching a filename; that could stop another bot on the VM.
+if [ -f "$PID_FILE" ]; then
+    PID="$(cat "$PID_FILE")"
+    ARGS="$(ps -p "$PID" -o args= 2>/dev/null || true)"
+    if [ -n "$ARGS" ] && [[ "$ARGS" == *"$BOT_SCRIPT"* ]]; then
         echo "Stopping existing bot with PID $PID..."
         kill "$PID" 2>/dev/null || true
+        for _ in 1 2 3 4 5; do
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 1
+        done
     fi
-    rm -f bot.pid
+    rm -f "$PID_FILE"
 fi
 
-BOT_PIDS=$(pgrep -f '[g]ithub_releases_discord_bot\.py' 2>/dev/null || true)
-if [ -n "$BOT_PIDS" ]; then
-    echo "Stopping existing bot instance(s)..."
-    kill $BOT_PIDS 2>/dev/null || true
-    sleep 1
-    REMAINING_PIDS=$(pgrep -f '[g]ithub_releases_discord_bot\.py' 2>/dev/null || true)
-    [ -z "$REMAINING_PIDS" ] || kill -9 $REMAINING_PIDS 2>/dev/null || true
-fi
+nohup "$PYTHON_BIN" -u "$BOT_SCRIPT" >> "$LOG_FILE" 2>&1 &
+PID=$!
+echo "$PID" > "$PID_FILE"
 
-# Prefer this repository's virtual environment. An explicitly configured
-# PYTHON_BIN still takes precedence, followed by the system Python executable.
-if [ -z "${PYTHON_BIN:-}" ] && [ -x "$SCRIPT_DIR/.venv/bin/python3" ]; then
-    PYTHON_BIN="$SCRIPT_DIR/.venv/bin/python3"
-else
-    PYTHON_BIN="${PYTHON_BIN:-python3}"
-fi
-
-# Run the bot in the background using nohup, outputting logs to bot.log
-nohup "$PYTHON_BIN" -u github_releases_discord_bot.py > bot.log 2>&1 &
-
-# Save the Process ID (PID) so the stop script knows what to kill
-echo $! > bot.pid
-echo "Bot started with PID $(cat bot.pid). Output is being logged to bot.log."
+echo "Bot started with PID $PID"
+echo "Python: $PYTHON_BIN"
+echo "Log: $LOG_FILE"

@@ -4,11 +4,21 @@ We welcome contributions to the GitHub Releases Discord Bot! Please follow these
 
 ## Local Setup
 
-1.  Create and activate a virtual environment.
-2.  Install dependencies with `pip install -r requirements.txt`.
+1.  Use Python 3 and create a repository-local virtual environment with `python3 -m venv .venv`.
+2.  Activate it with `source .venv/bin/activate` and install dependencies with `python -m pip install -r requirements.txt`.
 3.  Copy `.env.example` to `.env` and fill in local credentials.
 4.  Keep `.env` and runtime `config.json` files out of commits.
 5.  Use `config.json.example` only as a reference for the runtime schema, not as a committed working file.
+
+The supported deployment target is Ubuntu on GCP. Use
+`~/github-releases-discord-bot` as the canonical VM path, and give every bot
+its own virtual environment. The repository's `start_bot.sh` and
+`stop_bot.sh` are the only supported process-management scripts. Make them
+executable once after checkout with `chmod +x start_bot.sh stop_bot.sh`.
+
+`start_bot.sh` uses `.venv/bin/python` and fails if that interpreter is absent.
+Only set `PYTHON_BIN` when intentionally selecting an absolute interpreter from
+another bot-specific virtual environment.
 
 ## Coding Standards
 
@@ -26,10 +36,10 @@ We welcome contributions to the GitHub Releases Discord Bot! Please follow these
 Before opening a pull request, run through the relevant local checks:
 
 ```bash
-python -m compileall github_releases_discord_bot.py github_client.py
+./.venv/bin/python -m compileall github_releases_discord_bot.py github_client.py
 ```
 
-For an authenticated manual smoke test, run `python github_releases_discord_bot.py` and stop the bot after confirming it starts, syncs commands, sends the owner startup DM, and creates or updates `config.json` as expected. Do not run that step in automated checks without valid credentials.
+For an authenticated manual smoke test, run `./.venv/bin/python github_releases_discord_bot.py` and stop the bot after confirming it starts, syncs commands, sends the owner startup DM, and creates or updates `config.json` as expected. Do not run that step in automated checks without valid credentials.
 
 ## Pull Requests
 
