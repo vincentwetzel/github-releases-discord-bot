@@ -122,6 +122,10 @@ Set `PYTHON_BIN=/absolute/path/to/python` only when you intentionally use a
 virtual environment outside this repository. Runtime files are `bot.pid`,
 `bot.log`, and `config.json` in this directory.
 
+Logs rotate at local midnight. The current log remains `bot.log`; archived
+logs use date suffixes such as `bot.log.2026-08-29`, with the 14 most recent
+daily archives retained.
+
 The supported management scripts are `start_bot.sh`, `stop_bot.sh`, and
 `update`. The update script requires a clean working tree and performs a
 fast-forward-only update from `origin/master`.

@@ -154,6 +154,7 @@ To ensure high availability and prevent bot crashes, several safety mechanisms a
 
 * The bot loads `.env` values from the repository root when present, allowing local development without an additional dependency.
 * Runtime deployment targets Ubuntu/GCP using `~/github-releases-discord-bot` and a bot-specific `.venv`.
+* Logging uses a midnight-rotating `bot.log` with 14 daily archives retained. Console logging is enabled only for interactive foreground runs so background launcher output is not duplicated.
 * Application commands are synchronized on the Discord `on_ready` event before the release polling loop starts.
 * `github_client.py` returns only the latest release object, which avoids unnecessary deep traversal of release history.
 * Release embeds use the release title or tag as the title, the release URL as the link, and the author login in the footer when available.

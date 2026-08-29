@@ -5,6 +5,8 @@ import json
 import os
 import random
 import logging
+from logging.handlers import TimedRotatingFileHandler
+import sys
 from pathlib import Path
 
 import discord
@@ -20,13 +22,22 @@ if env_file.exists():
         if separator and key.strip() and not key.lstrip().startswith("#"):
             os.environ.setdefault(key.strip(), value.strip().strip('"\''))
 
+log_handlers = [
+    TimedRotatingFileHandler(
+        Path(__file__).with_name("bot.log"),
+        when="midnight",
+        interval=1,
+        backupCount=14,
+        encoding="utf-8",
+    )
+]
+if sys.stdout.isatty():
+    log_handlers.append(logging.StreamHandler())
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    handlers=[
-        logging.FileHandler(Path(__file__).with_name("bot.log"), encoding="utf-8"),
-        logging.StreamHandler(),
-    ],
+    handlers=log_handlers,
 )
 logger = logging.getLogger(__name__)
 

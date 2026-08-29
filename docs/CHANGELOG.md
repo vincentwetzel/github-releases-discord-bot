@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+* Added midnight log rotation with 14 daily archives retained to prevent `bot.log` from growing indefinitely.
+* Prevented duplicate background log entries when the launcher redirects stdout to `bot.log`.
 * Standardized deployment on Ubuntu with repository-local virtual environments and location-independent start/stop/update scripts.
 * Removed Windows launchers and eliminated the unsafe fallback that could silently run the bot with system Python.
 * Persist the last announced release tag in each repository configuration record so release notifications are not repeated after a restart.
