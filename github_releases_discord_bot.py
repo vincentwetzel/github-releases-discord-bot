@@ -47,7 +47,7 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 OWNER_DISCORD_ID = int(os.getenv("OWNER_DISCORD_ID", "0"))
 UPDATE_INTERVAL_MINUTES = int(os.getenv("UPDATE_INTERVAL_MINUTES", "15"))
-DOWNLOAD_CHECK_INTERVAL_HOURS = int(os.getenv("DOWNLOAD_CHECK_INTERVAL_HOURS", "6"))
+DOWNLOAD_CHECK_INTERVAL_HOURS = int(os.getenv("DOWNLOAD_CHECK_INTERVAL_HOURS", "1"))
 CONFIG_FILE = Path(__file__).with_name("config.json")
 
 
@@ -281,7 +281,7 @@ async def gh_help(interaction: discord.Interaction):
     await interaction.response.send_message(
         "Commands: /gh_add <owner/name> <channel> [monitor_downloads=true] "
         "[download_channel], /gh_remove <owner/name>, /gh_list, /gh_help. "
-        "Download monitoring checks only the latest release every few hours.",
+        "Download monitoring checks only the latest release hourly by default.",
         ephemeral=True,
     )
 

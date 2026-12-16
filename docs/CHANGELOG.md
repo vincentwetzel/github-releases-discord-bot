@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+* Changed the default release asset download-count polling interval from six hours to one hour.
 * Added midnight log rotation with 14 daily archives retained to prevent `bot.log` from growing indefinitely.
 * Prevented duplicate background log entries when the launcher redirects stdout to `bot.log`.
 * Standardized deployment on Ubuntu with repository-local virtual environments and location-independent start/stop/update scripts.

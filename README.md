@@ -92,10 +92,16 @@ DISCORD_BOT_TOKEN=your_copied_discord_bot_token_here
 GITHUB_TOKEN=your_copied_github_pat_here
 OWNER_DISCORD_ID=your_discord_user_id_here
 UPDATE_INTERVAL_MINUTES=15
-DOWNLOAD_CHECK_INTERVAL_HOURS=6
+DOWNLOAD_CHECK_INTERVAL_HOURS=1
 ```
 
 `config.json` is created and updated by the bot at runtime. Use `config.json.example` as a reference if you need to seed it manually. Each repository entry can also store `last_release_tag` so the bot avoids repeat announcements after a restart.
+
+`UPDATE_INTERVAL_MINUTES` controls new-release checks (15 minutes by default).
+`DOWNLOAD_CHECK_INTERVAL_HOURS` controls release asset download-count checks
+(1 hour by default). Download checks run on the same scheduler, so a count
+increase may be reported up to one scheduler interval after the hourly check
+becomes due.
 
 ---
 
@@ -161,7 +167,7 @@ Monitor a new GitHub repository and link it to a specific Discord channel.
 
 * **Example**: `/gh_add python/cpython #general`
 * **Note**: The repository name must use `owner/name` format.
-* `monitor_downloads` defaults to `true`. The first check silently records the current counts, then reports increases for assets in the latest release every six hours by default. Set it to `false` to disable download updates.
+* `monitor_downloads` defaults to `true`. The first check silently records the current counts, then reports increases for assets in the latest release hourly by default. Set it to `false` to disable download updates.
 * `download_channel` optionally selects a separate channel for download updates; otherwise the release channel is used.
 
 For an existing repository entry, set `monitor_downloads` and, if desired,

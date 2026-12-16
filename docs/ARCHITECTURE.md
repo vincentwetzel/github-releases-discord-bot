@@ -11,7 +11,7 @@ The GitHub Releases Discord Bot is a lightweight, asynchronous Python applicatio
 The bot operates on a hybrid event-driven and polling model:
 
 * **Event-driven commands**: Registers Discord application commands (`/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`) for repository administration.
-* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against the persisted `last_release_tag` before broadcasting alerts. Repositories with download monitoring enabled also poll assets in their latest release every six hours by default.
+* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against the persisted `last_release_tag` before broadcasting alerts. Repositories with download monitoring enabled also poll assets in their latest release hourly by default.
 
 ---
 
@@ -40,7 +40,7 @@ The application consists of three primary architectural components:
 ### A. Discord Command Handler (`github_releases_discord_bot.py`)
 * **Technology**: `discord.py` asynchronous wrapper around the Discord Gateway.
 * **Responsibility**: Coordinates connection handshakes, synchronizes slash commands, manages startup owner DMs, and formats release notifications with `discord.Embed`.
-* **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized delay before each pass.
+* **Scheduler**: Uses `discord.ext.tasks` to trigger release checks on an asynchronous interval configured by `UPDATE_INTERVAL_MINUTES` (default: 15 minutes), with a small randomized delay before each pass. Enabled download monitoring checks asset counts at the interval configured by `DOWNLOAD_CHECK_INTERVAL_HOURS` (default: 1 hour) on the same scheduler.
 
 ### B. GitHub REST client (`github_client.py`)
 * **Technology**: `PyGithub`, an object-oriented wrapper around the GitHub REST API v3.
@@ -60,6 +60,9 @@ Each repository record has this shape:
     "last_release_tag": "string (optional)",
     "monitor_downloads": "boolean (optional; defaults to false for legacy records)",
     "download_channel_id": "integer (optional; defaults to channel_id)",
+    "download_last_checked_at": "ISO 8601 timestamp (optional; runtime state)",
+    "download_retry_after": "ISO 8601 timestamp (optional; runtime retry state)",
+    "download_backoff_minutes": "integer (optional; runtime retry state)",
     "download_counts": {
         "tag": "latest release tag",
         "assets": {
@@ -72,6 +75,11 @@ Each repository record has this shape:
 `last_release_tag` is optional for backward compatibility with existing configuration files. It is added when the first release check discovers a release.
 
 New `/gh_add` registrations enable `monitor_downloads` by default and can select a separate `download_channel`. Legacy entries remain release-only unless this option is enabled. Download baselines are keyed by latest release tag and asset ID, so asset replacements start silently. A new release also starts with a silent baseline; decreases reset the baseline without generating a message. GitHub API failures use a persisted retry delay that grows to a six-hour maximum.
+
+Release checks run every 15 minutes by default, while download counts are checked
+hourly by default. `UPDATE_INTERVAL_MINUTES` and
+`DOWNLOAD_CHECK_INTERVAL_HOURS` configure these intervals independently; both
+checks run through the same scheduler.
 
 The current write path uses a temporary file and `os.replace(...)` so configuration updates are written atomically on platforms that support it.
 
