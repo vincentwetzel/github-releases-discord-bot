@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 * Optional latest-release asset download monitoring with configurable notification channels and persisted per-asset baselines.
 * Documented download monitoring options, scheduling, baseline behavior, and the `config.json` schema.
+* Restart the bot automatically after a successful `update` pull.
 
 ### Changed
 

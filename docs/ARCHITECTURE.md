@@ -87,8 +87,9 @@ management scripts. They resolve all paths relative to the repository, so they
 can be called from any working directory. The start script records the bot PID
 in `bot.pid` and appends output to `bot.log`. It manages only the PID recorded
 by this repository and will not search for or terminate unrelated Python
-processes. The update script requires a clean working tree and performs a
-fast-forward-only update from `origin/master`.
+processes. The update script requires a clean working tree, performs a
+fast-forward-only update from `origin/master`, and restarts the bot with
+`start_bot.sh` after a successful update.
 
 The start script requires `.venv/bin/python` unless the operator explicitly
 sets `PYTHON_BIN` to an executable Python interpreter. This prevents an

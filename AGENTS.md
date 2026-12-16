@@ -81,7 +81,7 @@ When implementing updates or maintaining this codebase, observe the following ru
 *   The canonical deployment directory is `~/github-releases-discord-bot`.
 *   This bot uses its repository-local `.venv`; do not silently fall back to the system Python interpreter.
 *   Each bot deployed to the VM should have its own virtual environment.
-*   Use only `start_bot.sh` and `stop_bot.sh` to manage this bot on GCP Ubuntu. Both scripts resolve paths relative to their own location.
+*   Use `start_bot.sh`, `stop_bot.sh`, or `update` to manage this bot on GCP Ubuntu. All scripts resolve paths relative to their own location; `update` restarts the bot after a successful fast-forward pull.
 *   `start_bot.sh` records the process in `bot.pid` and writes output to `bot.log`. It may use an explicitly configured absolute `PYTHON_BIN` when a deliberately external virtual environment is required.
 
 ### 5. Code Formatting and Standards

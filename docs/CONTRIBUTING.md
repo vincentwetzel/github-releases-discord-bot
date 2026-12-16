@@ -16,7 +16,8 @@ its own virtual environment. The repository's `start_bot.sh`, `stop_bot.sh`,
 and `update` scripts are the supported Ubuntu management scripts. Their
 executable permissions should be preserved when committing or restored after
 checkout with `chmod +x start_bot.sh stop_bot.sh update`. `update` requires a
-clean working tree and uses a fast-forward-only pull from `origin/master`.
+clean working tree, performs a fast-forward-only pull from `origin/master`,
+and restarts the bot after a successful update.
 
 `start_bot.sh` uses `.venv/bin/python` and fails if that interpreter is absent.
 Only set `PYTHON_BIN` when intentionally selecting an absolute interpreter from
