@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+* Optional latest-release asset download monitoring with configurable notification channels and persisted per-asset baselines.
+* Documented download monitoring options, scheduling, baseline behavior, and the `config.json` schema.
+
 ### Changed
 
 * Added midnight log rotation with 14 daily archives retained to prevent `bot.log` from growing indefinitely.

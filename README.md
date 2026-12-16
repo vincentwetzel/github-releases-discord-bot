@@ -8,6 +8,7 @@ A Discord bot that monitors GitHub repositories for new releases and posts them 
 * **Targeted delivery**: Send each repository's release updates to a specific Discord text channel.
 * **Rich embeds**: Post release title, notes, author, and release link in Discord embeds.
 * **Persistent configuration**: Store repository mappings and the last announced release tag in a local `config.json` file.
+* **Release download monitoring**: Optionally report new downloads for assets in each repository's latest release.
 * **Owner notifications**: DM the configured owner when the bot starts successfully.
 
 ---
@@ -91,6 +92,7 @@ DISCORD_BOT_TOKEN=your_copied_discord_bot_token_here
 GITHUB_TOKEN=your_copied_github_pat_here
 OWNER_DISCORD_ID=your_discord_user_id_here
 UPDATE_INTERVAL_MINUTES=15
+DOWNLOAD_CHECK_INTERVAL_HOURS=6
 ```
 
 `config.json` is created and updated by the bot at runtime. Use `config.json.example` as a reference if you need to seed it manually. Each repository entry can also store `last_release_tag` so the bot avoids repeat announcements after a restart.
@@ -152,12 +154,18 @@ Once the bot is online in your server, configure monitored repositories using Di
 
 *Note: Ensure the bot can view the target channel and send messages with embeds there. Commands must be run in a server where the bot is installed.*
 
-### `/gh_add <repo_full_name> <channel>`
+### `/gh_add <repo_full_name> <channel> [monitor_downloads] [download_channel]`
 
 Monitor a new GitHub repository and link it to a specific Discord channel.
 
 * **Example**: `/gh_add python/cpython #general`
 * **Note**: The repository name must use `owner/name` format.
+* `monitor_downloads` defaults to `true`. The first check silently records the current counts, then reports increases for assets in the latest release every six hours by default. Set it to `false` to disable download updates.
+* `download_channel` optionally selects a separate channel for download updates; otherwise the release channel is used.
+
+For an existing repository entry, set `monitor_downloads` and, if desired,
+`download_channel_id` in `config.json`. Omit `download_channel_id` to use that
+entry's `channel_id`.
 
 ### `/gh_remove <repo_full_name>`
 
@@ -184,3 +192,4 @@ Show the available bot commands.
 * Release notes are truncated to fit Discord's embed description limit.
 * The background checker uses the configured `UPDATE_INTERVAL_MINUTES` value and adds a small random delay before each pass.
 * If a repository cannot be resolved or a release cannot be fetched, the bot skips that repository and continues checking the rest.
+* Download monitoring tracks aggregate per-asset GitHub download counts, not people or confirmed installs. It follows only the latest release; a new/replaced asset or release establishes a silent baseline, and count decreases do not generate updates.

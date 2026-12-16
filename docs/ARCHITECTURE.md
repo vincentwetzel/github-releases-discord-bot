@@ -11,7 +11,7 @@ The GitHub Releases Discord Bot is a lightweight, asynchronous Python applicatio
 The bot operates on a hybrid event-driven and polling model:
 
 * **Event-driven commands**: Registers Discord application commands (`/gh_add`, `/gh_remove`, `/gh_list`, and `/gh_help`) for repository administration.
-* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against the persisted `last_release_tag` before broadcasting alerts.
+* **Periodic polling**: Runs a background loop to poll GitHub for the latest release of each configured repository, comparing results against the persisted `last_release_tag` before broadcasting alerts. Repositories with download monitoring enabled also poll assets in their latest release every six hours by default.
 
 ---
 
@@ -44,7 +44,7 @@ The application consists of three primary architectural components:
 
 ### B. GitHub REST client (`github_client.py`)
 * **Technology**: `PyGithub`, an object-oriented wrapper around the GitHub REST API v3.
-* **Responsibility**: Instantiates the REST connection using a GitHub Personal Access Token and queries target repositories for the single latest release.
+* **Responsibility**: Instantiates the REST connection using a GitHub Personal Access Token and queries target repositories for the single latest release and its asset counts.
 
 ### C. Persistent Configuration Store (`config.json`)
 * **Technology**: Flat JSON file.
@@ -57,11 +57,21 @@ Each repository record has this shape:
     "owner": "string",
     "name": "string",
     "channel_id": 123456789012345678,
-    "last_release_tag": "string (optional)"
+    "last_release_tag": "string (optional)",
+    "monitor_downloads": "boolean (optional; defaults to false for legacy records)",
+    "download_channel_id": "integer (optional; defaults to channel_id)",
+    "download_counts": {
+        "tag": "latest release tag",
+        "assets": {
+            "asset ID": {"name": "asset name", "count": 0}
+        }
+    }
 }
 ```
 
 `last_release_tag` is optional for backward compatibility with existing configuration files. It is added when the first release check discovers a release.
+
+New `/gh_add` registrations enable `monitor_downloads` by default and can select a separate `download_channel`. Legacy entries remain release-only unless this option is enabled. Download baselines are keyed by latest release tag and asset ID, so asset replacements start silently. A new release also starts with a silent baseline; decreases reset the baseline without generating a message. GitHub API failures use a persisted retry delay that grows to a six-hour maximum.
 
 The current write path uses a temporary file and `os.replace(...)` so configuration updates are written atomically on platforms that support it.
 
@@ -132,6 +142,13 @@ The background loop wakes up periodically and executes the following sequence:
                                                    |     [Persist last_release_tag]
                                                    |
                                                    +---> NO:  [Skip repository / No-op]
+
+[When download check is due and enabled]
+         |
+         +-----> [Fetch assets for latest release]
+         |        [Compare counts by asset ID with config.json]
+         |        [Post increases to download channel]
+         |        [Persist latest-release baseline]
 ```
 
 ---

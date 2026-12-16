@@ -23,3 +23,29 @@ class GitHubClient:
                 "Error getting latest release for %s/%s", owner, repo_name
             )
             return None
+
+    def get_latest_release_asset_counts(self, owner, repo_name):
+        """Return the latest release tag and its asset download counts."""
+        try:
+            repo = self.github.get_repo(f"{owner}/{repo_name}")
+            release = repo.get_latest_release()
+            return {
+                "tag": release.tag_name,
+                "assets": [
+                    {
+                        "id": asset.id,
+                        "name": asset.name,
+                        "download_count": asset.download_count,
+                    }
+                    for asset in release.get_assets()
+                ],
+            }
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception(
+                "Error getting latest release asset counts for %s/%s",
+                owner,
+                repo_name,
+            )
+            return None

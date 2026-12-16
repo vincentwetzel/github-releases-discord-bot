@@ -5,6 +5,7 @@ import json
 import os
 import random
 import logging
+from datetime import datetime, timedelta, timezone
 from logging.handlers import TimedRotatingFileHandler
 import sys
 from pathlib import Path
@@ -46,6 +47,7 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 OWNER_DISCORD_ID = int(os.getenv("OWNER_DISCORD_ID", "0"))
 UPDATE_INTERVAL_MINUTES = int(os.getenv("UPDATE_INTERVAL_MINUTES", "15"))
+DOWNLOAD_CHECK_INTERVAL_HOURS = int(os.getenv("DOWNLOAD_CHECK_INTERVAL_HOURS", "6"))
 CONFIG_FILE = Path(__file__).with_name("config.json")
 
 
@@ -120,8 +122,81 @@ async def check_releases():
                     await channel.send(embed=embed)
                     repo["last_release_tag"] = latest_release.tag_name
                     save_config(config)
+            if repo.get("monitor_downloads", False):
+                await check_latest_release_downloads(repo)
     except Exception:
         logger.exception("Release check failed; the polling task will continue.")
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+async def check_latest_release_downloads(repo):
+    now = utc_now()
+    retry_at = repo.get("download_retry_after")
+    if retry_at:
+        try:
+            if now < datetime.fromisoformat(retry_at):
+                return
+        except ValueError:
+            logger.warning("Invalid download retry timestamp; retrying immediately")
+
+    last_check = repo.get("download_last_checked_at")
+    if last_check:
+        try:
+            if now - datetime.fromisoformat(last_check) < timedelta(
+                hours=DOWNLOAD_CHECK_INTERVAL_HOURS
+            ):
+                return
+        except ValueError:
+            logger.warning("Invalid download check timestamp; checking immediately")
+
+    result = github_client.get_latest_release_asset_counts(repo["owner"], repo["name"])
+    if result is None:
+        backoff_minutes = repo.get("download_backoff_minutes", 15)
+        repo["download_backoff_minutes"] = min(backoff_minutes * 2, 360)
+        repo["download_retry_after"] = (now + timedelta(minutes=backoff_minutes)).isoformat()
+        save_config(config)
+        return
+
+    current_tag = result["tag"]
+    previous = repo.get("download_counts", {})
+    previous_assets = previous.get("assets", {}) if previous.get("tag") == current_tag else {}
+    current_assets = {}
+    increases = []
+
+    for asset in result["assets"]:
+        asset_id = str(asset["id"])
+        count = asset["download_count"]
+        old = previous_assets.get(asset_id)
+        if old is not None and count > old.get("count", 0):
+            increases.append((asset["name"], count - old["count"]))
+        current_assets[asset_id] = {"name": asset["name"], "count": count}
+
+    if increases:
+        channel_id = repo.get("download_channel_id", repo["channel_id"])
+        channel = bot.get_channel(channel_id)
+        if not channel:
+            logger.warning("Download channel %s is unavailable", channel_id)
+            return
+        lines = "\n".join(
+            f"**{name}**: +{count:,} downloads" for name, count in increases
+        )
+        try:
+            await channel.send(
+                f"GitHub downloads for **{repo['owner']}/{repo['name']}** "
+                f"release **{current_tag}**:\n{lines}"
+            )
+        except Exception:
+            logger.exception("Failed to send download update; keeping prior baseline")
+            return
+
+    repo["download_counts"] = {"tag": current_tag, "assets": current_assets}
+    repo["download_last_checked_at"] = now.isoformat()
+    repo.pop("download_retry_after", None)
+    repo.pop("download_backoff_minutes", None)
+    save_config(config)
 
 
 @check_releases.error
@@ -134,7 +209,13 @@ async def check_releases_error(error):
 
 
 @bot.tree.command(name="gh_add", description="Monitor a GitHub repository for releases")
-async def gh_add(interaction: discord.Interaction, repo_full_name: str, channel: discord.TextChannel):
+async def gh_add(
+    interaction: discord.Interaction,
+    repo_full_name: str,
+    channel: discord.TextChannel,
+    monitor_downloads: bool = True,
+    download_channel: discord.TextChannel = None,
+):
     try:
         owner, name = repo_full_name.split("/")
     except ValueError:
@@ -145,11 +226,21 @@ async def gh_add(interaction: discord.Interaction, repo_full_name: str, channel:
         await interaction.response.send_message("Repository already being monitored.", ephemeral=True)
         return
 
-    config["repositories"].append(
-        {"owner": owner, "name": name, "channel_id": channel.id, "last_release_tag": None}
-    )
+    repo_config = {
+        "owner": owner,
+        "name": name,
+        "channel_id": channel.id,
+        "last_release_tag": None,
+        "monitor_downloads": monitor_downloads,
+    }
+    if download_channel:
+        repo_config["download_channel_id"] = download_channel.id
+    config["repositories"].append(repo_config)
     save_config(config)
-    await interaction.response.send_message(f"Now monitoring {repo_full_name} in {channel.mention}.")
+    status = "with download monitoring" if monitor_downloads else ""
+    await interaction.response.send_message(
+        f"Now monitoring {repo_full_name} in {channel.mention} {status}.".strip()
+    )
 
 
 @bot.tree.command(name="gh_remove", description="Stop monitoring a GitHub repository")
@@ -188,7 +279,9 @@ async def gh_list(interaction: discord.Interaction):
 @bot.tree.command(name="gh_help", description="Show help for repository monitoring commands")
 async def gh_help(interaction: discord.Interaction):
     await interaction.response.send_message(
-        "Commands: /gh_add <owner/name> <channel>, /gh_remove <owner/name>, /gh_list, /gh_help",
+        "Commands: /gh_add <owner/name> <channel> [monitor_downloads=true] "
+        "[download_channel], /gh_remove <owner/name>, /gh_list, /gh_help. "
+        "Download monitoring checks only the latest release every few hours.",
         ephemeral=True,
     )
 
