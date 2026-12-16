@@ -19,6 +19,7 @@ venv.bak/
 # Runtime state
 config.json
 *.log
+bot.log.*
 *.pid
 
 # IDE
